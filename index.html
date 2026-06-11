@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💰</text></svg>">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças de Bolso</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+            width: 340px;
+        }
+        h1 { font-size: 24px; color: #4caf50; margin-top: 0; }
+        h2 { font-size: 16px; color: #b3b3b3; margin-bottom: 5px; }
+        .saldo-box { font-size: 36px; font-weight: bold; margin: 15px 0; color: #ffffff; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background-color: #2a2a2a;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        input:focus { border-color: #4caf50; }
+
+        /* Remove setas de aumentar/diminuir do campo numérico */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        label {
+            display: block;
+            text-align: left;
+            font-size: 13px;
+            color: #b3b3b3;
+            margin-top: 8px;
+            margin-bottom: 4px;
+        }
+
+        .botoes { display: flex; gap: 10px; margin-top: 10px; }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .btn-ganhei { background-color: #4caf50; color: white; }
+        .btn-gastei { background-color: #f44336; color: white; }
+        .btn-confirmar { background-color: #4caf50; color: white; }
+        .btn-voltar { background-color: #555; color: white; }
+        button:hover { opacity: 0.8; transform: scale(1.02); }
+
+        .etapa { display: none; }
+        .etapa.ativa { display: block; }
+
+        .resumo-etapa {
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            color: #ccc;
+        }
+        .resumo-etapa .tipo-ganho { color: #4caf50; font-weight: bold; }
+        .resumo-etapa .tipo-gasto { color: #f44336; font-weight: bold; }
+
+        .secao-historico {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+        .btn-historico {
+            width: 100%;
+            flex: none;
+            background-color: #2a2a2a;
+            color: #b3b3b3;
+            border: 1px solid #444;
+        }
+        .btn-historico:hover { color: #fff; border-color: #4caf50; }
+
+        .lista-historico {
+            display: none;
+            margin-top: 14px;
+            max-height: 220px;
+            overflow-y: auto;
+            text-align: left;
+        }
+        .lista-historico.aberta { display: block; }
+
+        .item-historico {
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .item-historico.item-ganho { background-color: #1f3322; } /* ~15% mais verde */
+        .item-historico.item-gasto { background-color: #332020; } /* ~15% mais vermelho */
+        .item-historico .descricao {
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        .item-historico .detalhes {
+            font-size: 12px;
+            color: #888;
+        }
+        .item-historico .valor-ganho { color: #4caf50; font-weight: bold; }
+        .item-historico .valor-gasto { color: #f44336; font-weight: bold; }
+        .acoes-historico {
+            margin-top: 8px;
+            display: flex;
+            gap: 8px;
+        }
+        .acoes-historico button {
+            flex: none;
+            width: auto;
+            font-size: 12px;
+            padding: 6px 10px;
+            border: 1px solid #555;
+            background: transparent;
+            color: #ddd;
+        }
+        .acoes-historico button:hover {
+            border-color: #4caf50;
+            color: #fff;
+            transform: none;
+            opacity: 1;
+        }
+
+        .historico-vazio {
+            color: #666;
+            font-size: 13px;
+            text-align: center;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Finanças de Bolso</h1>
+
+        <div>
+            <h2>Saldo Atual</h2>
+            <div class="saldo-box">R$ <span id="saldo">0.00</span></div>
+        </div>
+
+        <!-- Etapa 1: valor + Ganhei / Gastei -->
+        <div id="etapa1" class="etapa ativa">
+            <input type="number" id="valor" placeholder="Ex: 50.00" min="0" step="0.01">
+
+            <div class="botoes">
+                <button type="button" class="btn-ganhei" onclick="iniciarTransacao(true)">Ganhei</button>
+                <button type="button" class="btn-gastei" onclick="iniciarTransacao(false)">Gastei</button>
+            </div>
+        </div>
+
+        <!-- Etapa 2: descrição + data -->
+        <div id="etapa2" class="etapa">
+            <div class="resumo-etapa" id="resumoEtapa"></div>
+
+            <label for="descricao">Descrição</label>
+            <input type="text" id="descricao" placeholder="Ex: Salário, Mercado, Uber...">
+
+            <label for="data">Data</label>
+            <input type="date" id="data">
+
+            <div class="botoes">
+                <button type="button" class="btn-voltar" onclick="voltarEtapa1()">Voltar</button>
+                <button type="button" class="btn-confirmar" onclick="confirmarTransacao()">Confirmar</button>
+            </div>
+        </div>
+
+        <!-- Histórico (separado embaixo) -->
+        <div class="secao-historico">
+            <button type="button" class="btn-historico" id="btnHistorico" onclick="alternarHistorico()">
+                Ver histórico de movimentações
+            </button>
+            <div class="lista-historico" id="listaHistorico"></div>
+        </div>
+    </div>
+
+    <script>
+        let saldoAtual = parseFloat(localStorage.getItem('saldoSalvo')) || 0;
+        let historico = JSON.parse(localStorage.getItem('historicoSalvo')) || [];
+        let transacaoPendente = null;
+        let historicoAberto = false;
+
+        const elementoSaldo = document.getElementById('saldo');
+        const elementoInput = document.getElementById('valor');
+        const etapa1 = document.getElementById('etapa1');
+        const etapa2 = document.getElementById('etapa2');
+        const resumoEtapa = document.getElementById('resumoEtapa');
+        const inputDescricao = document.getElementById('descricao');
+        const inputData = document.getElementById('data');
+        const listaHistorico = document.getElementById('listaHistorico');
+        const btnHistorico = document.getElementById('btnHistorico');
+
+        inputData.value = hojeISO();
+        atualizarTela();
+        renderizarHistorico();
+
+        elementoInput.addEventListener('keydown', function (evento) {
+            if (evento.key !== 'Enter') return;
+            evento.preventDefault();
+
+            if (evento.shiftKey) {
+                iniciarTransacao(false);
+                return;
+            }
+            iniciarTransacao(true);
+        });
+
+        function hojeISO() {
+            const hoje = new Date();
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            return `${hoje.getFullYear()}-${mes}-${dia}`;
+        }
+
+        function formatarDataBR(dataISO) {
+            const [ano, mes, dia] = dataISO.split('-');
+            return `${dia}/${mes}/${ano}`;
+        }
+
+        function iniciarTransacao(eGanho) {
+            const valorDigitado = parseFloat(elementoInput.value);
+
+            if (isNaN(valorDigitado) || valorDigitado <= 0) {
+                alert('Por favor, digite um número maior que zero!');
+                return;
+            }
+
+            transacaoPendente = {
+                tipo: eGanho ? 'ganho' : 'gasto',
+                valor: valorDigitado
+            };
+
+            const textoTipo = eGanho ? 'Ganho' : 'Gasto';
+            const classeTipo = eGanho ? 'tipo-ganho' : 'tipo-gasto';
+            resumoEtapa.innerHTML =
+                `<span class="${classeTipo}">${textoTipo}</span> de R$ ${valorDigitado.toFixed(2)}`;
+
+            inputDescricao.value = '';
+            inputData.value = hojeISO();
+
+            etapa1.classList.remove('ativa');
+            etapa2.classList.add('ativa');
+            inputDescricao.focus();
+        }
+
+        function voltarEtapa1() {
+            transacaoPendente = null;
+            etapa2.classList.remove('ativa');
+            etapa1.classList.add('ativa');
+        }
+
+        function confirmarTransacao() {
+            const descricao = inputDescricao.value.trim();
+            const data = inputData.value;
+
+            if (!descricao) {
+                alert('Por favor, preencha a descrição.');
+                inputDescricao.focus();
+                return;
+            }
+
+            if (!data) {
+                alert('Por favor, selecione a data.');
+                return;
+            }
+
+            registrarTransacao(
+                transacaoPendente.tipo,
+                transacaoPendente.valor,
+                descricao,
+                data
+            );
+
+            elementoInput.value = '';
+            transacaoPendente = null;
+
+            etapa2.classList.remove('ativa');
+            etapa1.classList.add('ativa');
+
+            atualizarTela();
+            renderizarHistorico();
+        }
+
+        function registrarTransacao(tipo, valor, descricao, data) {
+            if (tipo === 'ganho') {
+                saldoAtual += valor;
+            } else {
+                saldoAtual -= valor;
+            }
+
+            historico.unshift({ tipo, valor, descricao, data });
+            salvarDados();
+            atualizarTela();
+            renderizarHistorico();
+        }
+
+        function salvarDados() {
+            localStorage.setItem('saldoSalvo', saldoAtual);
+            localStorage.setItem('historicoSalvo', JSON.stringify(historico));
+        }
+
+        function atualizarTela() {
+            elementoSaldo.innerText = saldoAtual.toFixed(2);
+        }
+
+        function alternarHistorico() {
+            historicoAberto = !historicoAberto;
+            listaHistorico.classList.toggle('aberta', historicoAberto);
+            btnHistorico.textContent = historicoAberto
+                ? 'Ocultar histórico de movimentações'
+                : 'Ver histórico de movimentações';
+        }
+
+        function renderizarHistorico() {
+            if (historico.length === 0) {
+                listaHistorico.innerHTML =
+                    '<p class="historico-vazio">Nenhuma movimentação registrada ainda.</p>';
+                return;
+            }
+
+            listaHistorico.innerHTML = historico.map(function (item, indice) {
+                const ehGanho = item.tipo === 'ganho';
+                const sinal = ehGanho ? '+' : '-';
+                const classeValor = ehGanho ? 'valor-ganho' : 'valor-gasto';
+                const rotulo = ehGanho ? 'Ganho' : 'Gasto';
+                const classeCard = ehGanho ? 'item-ganho' : 'item-gasto';
+
+                return `
+                    <div class="item-historico ${classeCard}">
+                        <div class="descricao">${item.descricao}</div>
+                        <div class="detalhes">
+                            ${formatarDataBR(item.data)} · ${rotulo}
+                            <span class="${classeValor}">${sinal} R$ ${item.valor.toFixed(2)}</span>
+                        </div>
+                        <div class="acoes-historico">
+                            <button type="button" onclick="editarDescricao(${indice})">Editar descrição</button>
+                            <button type="button" onclick="excluirTransacao(${indice})">Excluir</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function editarDescricao(indice) {
+            const item = historico[indice];
+            const novaDescricao = prompt('Nova descrição:', item.descricao);
+
+            if (novaDescricao === null) return;
+
+            const descricaoLimpa = novaDescricao.trim();
+            if (!descricaoLimpa) {
+                alert('A descrição não pode ficar vazia.');
+                return;
+            }
+
+            item.descricao = descricaoLimpa;
+            salvarDados();
+            renderizarHistorico();
+        }
+
+        function excluirTransacao(indice) {
+            const item = historico[indice];
+            const confirma = confirm(`Excluir "${item.descricao}"?`);
+            if (!confirma) return;
+
+            if (item.tipo === 'ganho') {
+                saldoAtual -= item.valor;
+            } else {
+                saldoAtual += item.valor;
+            }
+
+            historico.splice(indice, 1);
+            salvarDados();
+            atualizarTela();
+            renderizarHistorico();
+        }
+    </script>
+
+</body>
+</html>
